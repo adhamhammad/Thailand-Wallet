@@ -1,6 +1,6 @@
 /** Currencies offered first in the picker; the rest follow alphabetically. */
 export const COMMON_CURRENCIES = [
-  'USD', 'EUR', 'GBP', 'ILS', 'AUD', 'CAD', 'CHF', 'NZD', 'SGD', 'HKD', 'JPY', 'CNY',
+  'USD', 'EUR', 'GBP', 'AUD', 'CAD', 'CHF', 'NZD', 'SGD', 'HKD', 'JPY', 'CNY',
   'KRW', 'INR', 'AED', 'SEK', 'NOK', 'DKK', 'PLN', 'ZAR', 'MYR', 'BRL', 'MXN',
 ]
 

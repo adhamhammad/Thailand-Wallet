@@ -1,7 +1,7 @@
 {
   "name": "thailand-wallet",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
