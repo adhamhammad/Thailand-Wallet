@@ -268,3 +268,17 @@ describe('Home currency', () => {
     expect(await getBalances()).toEqual({ usdCash: 1460, usdCard: 1000, thbCash: 10000 })
   })
 })
+
+describe('Currency picker list', () => {
+  it('only offers current currencies', async () => {
+    const { allCurrencies, COMMON_CURRENCIES, currencyName } = await import('../src/lib/currency')
+    const list = allCurrencies()
+    expect(new Set(list).size).toBe(list.length)
+    expect(list.slice(0, COMMON_CURRENCIES.length)).toEqual(COMMON_CURRENCIES)
+    for (const old of ['HRK', 'BGN', 'SLL', 'ZWL', 'ANG', 'CUC', 'DEM', 'FRF', 'ITL', 'LTL', 'LVL', 'EEK', 'VEF', 'XAU', 'XXX', 'USN', 'THB'])
+      expect(list).not.toContain(old)
+    expect(COMMON_CURRENCIES).not.toContain('ILS')
+    for (const c of list) expect(() => new Intl.NumberFormat('en-US', { style: 'currency', currency: c })).not.toThrow()
+    expect(currencyName('EUR')).toBe('Euro')
+  })
+})
