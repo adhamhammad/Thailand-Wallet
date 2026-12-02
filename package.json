@@ -1,7 +1,7 @@
 {
   "name": "thailand-wallet",
   "private": true,
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,8 @@
     "test": "vitest run",
     "typecheck": "tsc -b",
     "e2e": "node scripts/e2e.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "icons": "node scripts/make-icons.mjs",
+    "e2e-update": "node scripts/e2e-update.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

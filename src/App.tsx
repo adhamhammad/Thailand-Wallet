@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
-import { useSettings, useTransactions } from './lib/hooks'
+import { applyAppUpdate, useResolvedTheme, useSettings, useTransactions } from './lib/hooks'
 import { setHomeCurrency } from './lib/money'
 import type { Transaction } from './lib/types'
 import { Home } from './screens/Home'
@@ -15,7 +15,7 @@ import { IconChart, IconHome, IconList, IconPlus, IconSettings } from './compone
 const Analytics = lazy(() => import('./screens/Analytics').then((m) => ({ default: m.Analytics })))
 
 type Tab = 'home' | 'transactions' | 'analytics' | 'settings'
-const THEME_COLOR = { forest: '#0b0d0c', midnight: '#000000', light: '#f3f5f3' }
+const THEME_COLOR = { forest: '#0b0d0c', midnight: '#000000', light: '#f3f5f3' } as const
 
 export default function App() {
   const settings = useSettings()
@@ -26,9 +26,9 @@ export default function App() {
   const [detailId, setDetailId] = useState<string | null>(null)
   const regRef = useRef<ServiceWorkerRegistration | undefined>(undefined)
 
+  const [updating, setUpdating] = useState(false)
   const {
     needRefresh: [needRefresh],
-    updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(_url, reg) {
       regRef.current = reg
@@ -50,17 +50,17 @@ export default function App() {
     }
   }, [settings])
 
-  // Theme
+  // Theme ('auto' follows the phone's light/dark appearance)
+  const theme = useResolvedTheme(settings?.theme)
   useEffect(() => {
-    const theme = settings?.theme ?? 'forest'
     document.documentElement.dataset.theme = theme
     try {
-      localStorage.setItem('tw-theme', theme)
+      localStorage.setItem('tw-theme', settings?.theme ?? 'auto')
     } catch {
       /* ignore */
     }
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLOR[theme])
-  }, [settings?.theme])
+  }, [theme, settings?.theme])
 
   // Check for app updates when returning to the app
   useEffect(() => {
@@ -99,8 +99,15 @@ export default function App() {
       {needRefresh && (
         <div className="mx-4 mb-3 flex items-center gap-3 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-3 text-[14px]">
           <span className="flex-1">A new version is ready. Your data stays safe on this device.</span>
-          <Button className="min-h-[40px] px-4 text-[14px]" onClick={() => updateServiceWorker(true)}>
-            Update
+          <Button
+            className="min-h-[40px] px-4 text-[14px]"
+            disabled={updating}
+            onClick={() => {
+              setUpdating(true)
+              applyAppUpdate(regRef.current)
+            }}
+          >
+            {updating ? 'Updating…' : 'Update'}
           </Button>
         </div>
       )}

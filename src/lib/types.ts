@@ -4,7 +4,9 @@ export type TxType = 'exchange' | 'expense' | 'usd_topup' | 'adjustment'
 export type PaymentMethod = 'cash' | 'card'
 export type WalletKey = 'usdCash' | 'usdCard' | 'thbCash'
 export type Currency = 'USD' | 'THB'
-export type Theme = 'forest' | 'midnight' | 'light'
+/** 'auto' follows the phone's light/dark appearance (forest when dark). */
+export type Theme = 'auto' | 'forest' | 'midnight' | 'light'
+export type ResolvedTheme = Exclude<Theme, 'auto'>
 
 /**
  * A ledger entry. Every entry stores its own inputs (amount, rate, fee) AND the

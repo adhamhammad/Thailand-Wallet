@@ -18,7 +18,7 @@ import {
 } from 'recharts'
 import { fmtRate, fmtTHB, fmtHome, homeCode } from '../lib/money'
 import { DAY_MS, exchangeStats, inRange, spendingStats, startOfDay, type Range } from '../lib/stats'
-import { fmtShortDate, fromDateInput, toDateInput } from '../lib/hooks'
+import { fmtShortDate, fromDateInput, toDateInput, useResolvedTheme } from '../lib/hooks'
 import type { Settings, Transaction } from '../lib/types'
 import { DEFAULT_CATEGORIES } from '../lib/types'
 import { Card, catEmoji, cx, SectionTitle, Segmented } from '../components/ui'
@@ -52,7 +52,7 @@ export function Analytics({ settings, txs }: { settings: Settings; txs: Transact
   const [preset, setPreset] = useState<Preset>('all')
   const [from, setFrom] = useState(toDateInput(Date.now() - 6 * DAY_MS))
   const [to, setTo] = useState(toDateInput(Date.now()))
-  const c = useColors(settings.theme)
+  const c = useColors(useResolvedTheme(settings.theme))
 
   const range: Range = useMemo(() => {
     const now = Date.now()

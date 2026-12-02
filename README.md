@@ -31,6 +31,7 @@ npm run dev        # local dev server
 npm test           # financial unit tests (Vitest + fake-indexeddb)
 npm run build      # type-check + production build to dist/
 npm run e2e        # end-to-end browser test of dist/ (Playwright/Chromium)
+npm run e2e-update # tests the in-app Update flow (version A → B) and Auto theme
 npm run icons      # regenerate icons + iOS splash screens
 ```
 

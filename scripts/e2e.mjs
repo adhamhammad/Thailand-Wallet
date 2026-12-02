@@ -36,7 +36,7 @@ function check(name, actual, expected) {
 }
 
 const browser = await chromium.launch()
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true })
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, acceptDownloads: true, colorScheme: 'dark' })
 context.setDefaultTimeout(10000)
 let page = await context.newPage()
 const errors = []

@@ -105,6 +105,7 @@ export function Settings({
           value={settings.theme}
           onChange={(theme) => updateSettings({ theme }).catch((e) => toast(errorMessage(e), 'error'))}
           options={[
+            { value: 'auto', label: 'Auto' },
             { value: 'forest', label: 'Forest' },
             { value: 'midnight', label: 'Midnight' },
             { value: 'light', label: 'Light' },

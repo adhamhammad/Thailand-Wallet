@@ -1,7 +1,8 @@
+import { useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { getDb } from './db'
 import { getSettings, sortTx } from './repo'
-import type { Settings, Transaction } from './types'
+import type { ResolvedTheme, Settings, Theme, Transaction } from './types'
 import { DEFAULT_CATEGORIES } from './types'
 
 export function useSettings(): Settings | undefined {
@@ -99,4 +100,47 @@ export function errorMessage(e: unknown): string {
     return e.message
   }
   return String(e)
+}
+
+const darkQuery = () => (typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null)
+
+/** The theme actually shown: 'auto' becomes forest (dark) or light per the phone setting. */
+export function useResolvedTheme(theme: Theme | undefined): ResolvedTheme {
+  const [dark, setDark] = useState(() => darkQuery()?.matches ?? true)
+  useEffect(() => {
+    const q = darkQuery()
+    if (!q) return
+    const on = (e: MediaQueryListEvent) => setDark(e.matches)
+    q.addEventListener('change', on)
+    return () => q.removeEventListener('change', on)
+  }, [])
+  const t = theme ?? 'auto'
+  return t === 'auto' ? (dark ? 'forest' : 'light') : t
+}
+
+/**
+ * Activate a downloaded app update and reload. Tells the waiting service worker
+ * to take over, reloads as soon as it controls the page, and reloads anyway after
+ * a short timeout (iOS doesn't always deliver the events). App data lives in
+ * IndexedDB and is not touched.
+ */
+export async function applyAppUpdate(reg?: ServiceWorkerRegistration): Promise<void> {
+  let done = false
+  const reload = () => {
+    if (done) return
+    done = true
+    window.location.reload()
+  }
+  try {
+    const r = reg ?? (await navigator.serviceWorker?.getRegistration())
+    navigator.serviceWorker?.addEventListener('controllerchange', reload)
+    const waiting = r?.waiting
+    if (waiting) {
+      waiting.addEventListener('statechange', () => waiting.state === 'activated' && reload())
+      waiting.postMessage({ type: 'SKIP_WAITING' })
+    }
+  } catch {
+    /* fall through to reload */
+  }
+  setTimeout(reload, 2500)
 }

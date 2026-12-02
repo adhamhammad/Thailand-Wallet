@@ -16,7 +16,7 @@ export function defaultSettings(): Settings {
     defaultRate: 33.5,
     cardRate: 33.5,
     defaultMethod: 'cash',
-    theme: 'forest',
+    theme: 'auto',
     homeCurrency: 'USD',
     customCategories: [],
     createdAt: Date.now(),

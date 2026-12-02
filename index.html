@@ -28,8 +28,10 @@
     <link rel="apple-touch-startup-image" media="(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="%BASE_URL%splash/apple-splash-640x1136.png" />
     <script>
       try {
-        var t = localStorage.getItem('tw-theme')
-        if (t) document.documentElement.dataset.theme = t
+        var t = localStorage.getItem('tw-theme') || 'auto'
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'forest' : 'light'
+        document.documentElement.dataset.theme = t
+        if (t === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#f3f5f3')
       } catch (e) {}
     </script>
   </head>
