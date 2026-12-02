@@ -16,7 +16,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { fmtRate, fmtTHB, fmtUSD } from '../lib/money'
+import { fmtRate, fmtTHB, fmtHome, homeCode } from '../lib/money'
 import { DAY_MS, exchangeStats, inRange, spendingStats, startOfDay, type Range } from '../lib/stats'
 import { fmtShortDate, fromDateInput, toDateInput } from '../lib/hooks'
 import type { Settings, Transaction } from '../lib/types'
@@ -104,7 +104,7 @@ export function Analytics({ settings, txs }: { settings: Settings; txs: Transact
         <Kpi label="Total spent" value={fmtTHB(s.total)} />
         <Kpi label="Daily average" value={fmtTHB(s.avgDaily)} sub={`${s.days} day${s.days === 1 ? '' : 's'}`} />
         <Kpi label="Expenses" value={String(s.count)} />
-        <Kpi label="Card spend (USD)" value={fmtUSD(s.cardUsd)} />
+        <Kpi label={`Card spend (${homeCode()})`} value={fmtHome(s.cardUsd)} />
       </div>
 
       {s.count === 0 ? (
@@ -234,7 +234,7 @@ export function Analytics({ settings, txs }: { settings: Settings; txs: Transact
             </div>
             <div className="mt-3 grid grid-cols-2 gap-3">
               <Split color={c.series[0]} label="Cash" pct={cashPct} value={fmtTHB(s.cash)} />
-              <Split color={c.series[1]} label="Card" pct={s.total ? 1 - cashPct : 0} value={fmtTHB(s.card)} sub={fmtUSD(s.cardUsd) + ' charged'} />
+              <Split color={c.series[1]} label="Card" pct={s.total ? 1 - cashPct : 0} value={fmtTHB(s.card)} sub={fmtHome(s.cardUsd) + ' charged'} />
             </div>
           </Card>
         </>
@@ -245,7 +245,7 @@ export function Analytics({ settings, txs }: { settings: Settings; txs: Transact
         <div className="grid grid-cols-2 gap-3">
           <Mini label="Weighted avg rate" value={ex.weightedRate ? fmtRate(ex.weightedRate) : '—'} />
           <Mini label="Effective (after fees)" value={ex.effectiveRate ? fmtRate(ex.effectiveRate) : '—'} />
-          <Mini label="USD exchanged" value={fmtUSD(ex.usd)} />
+          <Mini label={`${homeCode()} exchanged`} value={fmtHome(ex.usd)} />
           <Mini label="Fees paid" value={fmtTHB(ex.fees)} />
         </div>
         {ex.history.length === 0 ? (
@@ -267,7 +267,7 @@ export function Analytics({ settings, txs }: { settings: Settings; txs: Transact
                           <div className="mb-1 font-semibold">{fmtShortDate(d.date)}</div>
                           <div className="num">Rate {fmtRate(d.rate)}</div>
                           <div className="num text-muted">Effective {fmtRate(d.effective)}</div>
-                          <div className="num text-muted">{fmtUSD(d.usd)} exchanged</div>
+                          <div className="num text-muted">{fmtHome(d.usd)} exchanged</div>
                         </>
                       )} />
                     )}

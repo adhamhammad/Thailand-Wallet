@@ -2,12 +2,19 @@
 
 **Live app:** https://adhamhammad.github.io/Thailand-Wallet/
 
-A private, offline-first travel finance PWA. It tracks three balances (USD Cash, USD Card, THB Cash),
+A private, offline-first travel finance PWA. It tracks three balances: cash and card in your chosen home currency
+(USD by default, any currency selectable), plus THB cash. It also covers
 currency exchanges, cash and card expenses, analytics and backups. All data stays on your phone in
 IndexedDB. There is no account, no server and nothing is uploaded.
 
 ## Stack
 React 19 · TypeScript · Vite · Tailwind CSS v4 · Dexie (IndexedDB) · Recharts · vite-plugin-pwa (Workbox)
+
+## Home currency
+Pick it during onboarding, or later in Settings → Home currency. Internally the two home wallets keep their
+original field names (`usdCash`, `usdCard`), so existing data never needs migrating. Only labels and
+formatting follow the chosen currency, and changing it never converts amounts.
+If you get extra home-currency cash during the trip, add it in Settings → Starting balances.
 
 ## How the accounting works
 Balances are never stored and edited directly. Each transaction stores its inputs (amount, rate, fee)

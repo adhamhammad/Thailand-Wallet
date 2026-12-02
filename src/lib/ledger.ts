@@ -1,6 +1,6 @@
-import { round2, sumMoney, toCents, fmtUSD, fmtTHB } from './money'
+import { round2, sumMoney, toCents, fmtHome, fmtTHB, homeCode } from './money'
 import type { Balances, Settings, Transaction, TxInput, WalletKey } from './types'
-import { WALLET_CURRENCY, WALLET_LABEL } from './types'
+import { WALLET_CURRENCY, walletLabel } from './types'
 
 export class LedgerError extends Error {
   constructor(message: string) {
@@ -47,7 +47,7 @@ export function buildTransaction(input: TxInput, existing?: Pick<Transaction, 'i
 
   switch (input.type) {
     case 'exchange': {
-      if (!isPos(input.usd)) throw new LedgerError('Enter the USD amount you exchanged.')
+      if (!isPos(input.usd)) throw new LedgerError(`Enter the ${homeCode()} amount you exchanged.`)
       if (!isPos(input.rate)) throw new LedgerError('Enter a valid exchange rate.')
       const fee = input.feeThb || 0
       if (!isNonNeg(fee)) throw new LedgerError('Fee cannot be negative.')
@@ -81,10 +81,10 @@ export function buildTransaction(input: TxInput, existing?: Pick<Transaction, 'i
         }
       }
       if (input.method !== 'card') throw new LedgerError('Choose a payment method.')
-      if (!isPos(input.rate)) throw new LedgerError('Enter the card conversion rate (THB per USD).')
+      if (!isPos(input.rate)) throw new LedgerError(`Enter the card conversion rate (THB per ${homeCode()}).`)
       const estimate = cardUsdEstimate(thb, input.rate)
       const charged = input.usdCharged == null ? estimate : input.usdCharged
-      if (!isPos(charged)) throw new LedgerError('Enter the USD amount charged by your bank.')
+      if (!isPos(charged)) throw new LedgerError(`Enter the ${homeCode()} amount charged by your bank.`)
       return {
         ...base,
         type: 'expense',
@@ -98,14 +98,14 @@ export function buildTransaction(input: TxInput, existing?: Pick<Transaction, 'i
       }
     }
     case 'usd_topup': {
-      if (!isPos(input.usd)) throw new LedgerError('Enter the USD amount to add.')
+      if (!isPos(input.usd)) throw new LedgerError(`Enter the ${homeCode()} amount to add.`)
       const usd = round2(input.usd)
       return { ...base, type: 'usd_topup', amount: usd, currency: 'USD', usdCashDelta: usd }
     }
     case 'adjustment': {
       const amt = round2(input.amount)
       if (!isFinite(amt) || amt === 0) throw new LedgerError('Enter a non-zero adjustment amount.')
-      if (!(input.wallet in WALLET_LABEL)) throw new LedgerError('Choose a wallet.')
+      if (!(['usdCash', 'usdCard', 'thbCash'] as string[]).includes(input.wallet)) throw new LedgerError('Choose a wallet.')
       const t: Transaction = {
         ...base,
         type: 'adjustment',
@@ -156,7 +156,7 @@ export function computeBalances(start: StartBalances, txs: readonly Transaction[
   return { usdCash: usdCash / 100, usdCard: usdCard / 100, thbCash: thbCash / 100 }
 }
 
-const fmtWallet = (w: WalletKey, n: number) => (WALLET_CURRENCY[w] === 'USD' ? fmtUSD(n) : fmtTHB(n))
+const fmtWallet = (w: WalletKey, n: number) => (WALLET_CURRENCY[w] === 'USD' ? fmtHome(n) : fmtTHB(n))
 
 /**
  * Throws if moving from `before` to `after` would push a wallet below zero
@@ -167,7 +167,7 @@ export function assertNoNegative(before: Balances, after: Balances): void {
     if (toCents(after[w]) < 0 && toCents(after[w]) < toCents(before[w])) {
       const available = Math.max(0, before[w])
       throw new LedgerError(
-        `Not enough ${WALLET_LABEL[w]}. This would leave ${fmtWallet(w, after[w])} (available: ${fmtWallet(w, available)}).`,
+        `Not enough ${walletLabel(w)}. This would leave ${fmtWallet(w, after[w])} (available: ${fmtWallet(w, available)}).`,
       )
     }
   }

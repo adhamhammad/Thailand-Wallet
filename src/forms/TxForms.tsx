@@ -1,21 +1,22 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { applyChange, buildTransaction, cardUsdEstimate, computeBalances, exchangeThbReceived, transactionToInput } from '../lib/ledger'
-import { fmtRate, fmtTHB, fmtUSD, parseAmount, round2 } from '../lib/money'
+import { fmtRate, fmtTHB, fmtHome, homeCode, homeSym, parseAmount, round2 } from '../lib/money'
 import { addTransaction, updateTransaction } from '../lib/repo'
 import { allCategories, errorMessage, fromLocalInput, toLocalInput } from '../lib/hooks'
 import type { Balances, ExpenseInput, PaymentMethod, Settings, Transaction, TxInput, WalletKey } from '../lib/types'
-import { WALLET_CURRENCY, WALLET_LABEL } from '../lib/types'
+import { WALLET_CURRENCY, walletLabel } from '../lib/types'
 import { BigAmount, Button, catEmoji, cx, Field, NumberInput, Segmented, Sheet, TextInput, useToast } from '../components/ui'
 import { IconArrowRight, IconCard, IconCash, IconMinus, IconPlus } from '../components/icons'
 
 export type FormKind = 'expense' | 'exchange' | 'topup' | 'adjust'
 
-const KIND_TITLE: Record<FormKind, [string, string]> = {
-  expense: ['Add Expense', 'Edit Expense'],
-  exchange: ['Exchange USD → THB', 'Edit Exchange'],
-  topup: ['Add USD Cash', 'Edit USD Top-up'],
-  adjust: ['Adjust Balance', 'Edit Adjustment'],
-}
+const kindTitle = (k: FormKind, editing: boolean): string =>
+  ({
+    expense: ['Add Expense', 'Edit Expense'],
+    exchange: [`Exchange ${homeCode()} → THB`, 'Edit Exchange'],
+    topup: [`Add ${homeCode()} Cash`, `Edit ${homeCode()} Top-up`],
+    adjust: ['Adjust Balance', 'Edit Adjustment'],
+  })[k][editing ? 1 : 0]
 
 export function kindOf(t: Transaction): FormKind {
   return t.type === 'expense' ? 'expense' : t.type === 'exchange' ? 'exchange' : t.type === 'usd_topup' ? 'topup' : 'adjust'
@@ -42,7 +43,7 @@ function usePreview(input: TxInput | null, settings: Settings, txs: Transaction[
   }, [input, settings, txs, editing])
 }
 
-const fmtW = (w: WalletKey, n: number) => (WALLET_CURRENCY[w] === 'USD' ? fmtUSD(n) : fmtTHB(n))
+const fmtW = (w: WalletKey, n: number) => (WALLET_CURRENCY[w] === 'USD' ? fmtHome(n) : fmtTHB(n))
 
 function Impact({ before, after }: { before: Balances; after: Balances | null }) {
   if (!after) return null
@@ -53,7 +54,7 @@ function Impact({ before, after }: { before: Balances; after: Balances | null })
       <div className="mb-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Balance after</div>
       {rows.map((w) => (
         <div key={w} className="flex items-center justify-between py-1.5 text-[15px]">
-          <span className="text-muted">{WALLET_LABEL[w]}</span>
+          <span className="text-muted">{walletLabel(w)}</span>
           <span className="num flex items-center gap-2">
             <span className="text-faint">{fmtW(w, before[w])}</span>
             <IconArrowRight />
@@ -146,7 +147,7 @@ function ExpenseForm({ settings, txs, editing, onClose }: FormProps & { onClose:
           onChange={setMethod}
           options={[
             { value: 'cash', label: <><IconCash size={18} /> Cash <span className="num text-[13px] text-faint">{fmtTHB(p.before.thbCash)}</span></> },
-            { value: 'card', label: <><IconCard size={18} /> Card <span className="num text-[13px] text-faint">{fmtUSD(p.before.usdCard)}</span></> },
+            { value: 'card', label: <><IconCard size={18} /> Card <span className="num text-[13px] text-faint">{fmtHome(p.before.usdCard)}</span></> },
           ]}
         />
       </div>
@@ -171,11 +172,11 @@ function ExpenseForm({ settings, txs, editing, onClose }: FormProps & { onClose:
 
       {method === 'card' && (
         <div className="mt-1 grid grid-cols-2 gap-3">
-          <Field label="Rate (THB per USD)">
+          <Field label={`Rate (THB per ${homeCode()})`}>
             <NumberInput value={rate} onChange={setRate} placeholder="33.50" />
           </Field>
-          <Field label="Actual USD charged" hint={estimate != null ? `Estimate ${fmtUSD(estimate)}` : 'Optional'}>
-            <NumberInput value={usdActual} onChange={setUsdActual} prefix="$" placeholder={estimate != null ? estimate.toFixed(2) : 'Optional'} />
+          <Field label={`Actual ${homeCode()} charged`} hint={estimate != null ? `Estimate ${fmtHome(estimate)}` : 'Optional'}>
+            <NumberInput value={usdActual} onChange={setUsdActual} prefix={homeSym()} placeholder={estimate != null ? estimate.toFixed(2) : 'Optional'} />
           </Field>
         </div>
       )}
@@ -210,11 +211,11 @@ function ExchangeForm({ settings, txs, editing, onClose }: FormProps & { onClose
   const received = u > 0 && r > 0 ? exchangeThbReceived(u, r, f || 0) : 0
 
   return (
-    <SheetBody onSubmit={() => submit(input, `Exchanged ${fmtUSD(u)} → ${fmtTHB(received)}`)} disabled={!input || !!p.error || busy} label={editing ? 'Save changes' : 'Confirm exchange'}>
-      <BigAmount label="USD exchanged" symbol="$" value={usd} onChange={setUsd} autoFocus={!editing} />
-      <p className="mt-2 px-1 text-[13px] text-faint">Available USD cash: <span className="num text-muted">{fmtUSD(p.before.usdCash + (editing ? editing.amount : 0))}</span></p>
+    <SheetBody onSubmit={() => submit(input, `Exchanged ${fmtHome(u)} → ${fmtTHB(received)}`)} disabled={!input || !!p.error || busy} label={editing ? 'Save changes' : 'Confirm exchange'}>
+      <BigAmount label={`${homeCode()} exchanged`} symbol={homeSym()} value={usd} onChange={setUsd} autoFocus={!editing} />
+      <p className="mt-2 px-1 text-[13px] text-faint">Available {homeCode()} cash: <span className="num text-muted">{fmtHome(p.before.usdCash + (editing ? editing.amount : 0))}</span></p>
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Rate (THB per USD)">
+        <Field label={`Rate (THB per ${homeCode()})`}>
           <NumberInput value={rate} onChange={setRate} placeholder="33.50" />
         </Field>
         <Field label="Fee (THB, optional)">
@@ -226,7 +227,7 @@ function ExchangeForm({ settings, txs, editing, onClose }: FormProps & { onClose
         <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#9fd8b9]">Preview · You receive</div>
         <div className="num mt-1 text-[38px] font-semibold tracking-tight text-white">{fmtTHB(received > 0 ? received : 0)}</div>
         <div className="mt-3 space-y-1.5 text-[14px] text-[#cfe3d7]">
-          <Row k={`${fmtUSD(u > 0 ? u : 0)} × ${fmtRate(r > 0 ? r : undefined)}`} v={fmtTHB(gross, { decimals: !Number.isInteger(gross) })} />
+          <Row k={`${fmtHome(u > 0 ? u : 0)} × ${fmtRate(r > 0 ? r : undefined)}`} v={fmtTHB(gross, { decimals: !Number.isInteger(gross) })} />
           <Row k="Exchange fee" v={`−${fmtTHB(f > 0 ? f : 0)}`} />
           <Row k="Effective rate" v={u > 0 && received > 0 ? fmtRate(received / u) : '—'} />
         </div>
@@ -252,13 +253,13 @@ function TopUpForm({ settings, txs, editing, onClose }: FormProps & { onClose: (
   const input: TxInput | null = has(usd) ? { type: 'usd_topup', date: fromLocalInput(date), usd: u, description: desc } : null
   const p = usePreview(input, settings, txs, editing)
   return (
-    <SheetBody onSubmit={() => submit(input, `Added ${fmtUSD(u)} USD cash`)} disabled={!input || !!p.error || busy} label={editing ? 'Save changes' : 'Add USD cash'}>
-      <BigAmount label="USD received" symbol="$" value={usd} onChange={setUsd} autoFocus={!editing} />
+    <SheetBody onSubmit={() => submit(input, `Added ${fmtHome(u)} ${homeCode()} cash`)} disabled={!input || !!p.error || busy} label={editing ? 'Save changes' : `Add ${homeCode()} cash`}>
+      <BigAmount label={`${homeCode()} received`} symbol={homeSym()} value={usd} onChange={setUsd} autoFocus={!editing} />
       <p className="mt-2 px-1 text-[13px] leading-relaxed text-faint">
-        For example, after exchanging your £200, enter the exact US dollars you received.
+        Use this when you get more {homeCode()} cash – for example after exchanging another currency you carry or withdrawing from an ATM. Enter the exact amount you received.
       </p>
       <Field label="Description (optional)">
-        <TextInput value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. £200 exchanged to USD" maxLength={120} />
+        <TextInput value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. Exchanged leftover currency" maxLength={120} />
       </Field>
       <DateField value={date} onChange={setDate} />
       {p.error && has(usd) && <ErrorBox>{p.error}</ErrorBox>}
@@ -278,7 +279,7 @@ function AdjustForm({ settings, txs, editing, onClose }: FormProps & { onClose: 
   const a = parseAmount(amt)
   const input: TxInput | null = has(amt) ? { type: 'adjustment', date: fromLocalInput(date), wallet, amount: dir === 'in' ? a : -a, description: desc } : null
   const p = usePreview(input, settings, txs, editing)
-  const sym = WALLET_CURRENCY[wallet] === 'USD' ? '$' : '฿'
+  const sym = WALLET_CURRENCY[wallet] === 'USD' ? homeSym() : '฿'
   return (
     <SheetBody onSubmit={() => submit(input, 'Balance adjusted')} disabled={!input || !!p.error || busy} label={editing ? 'Save changes' : 'Save adjustment'}>
       <p className="mb-3 text-[14px] leading-relaxed text-muted">
@@ -287,7 +288,7 @@ function AdjustForm({ settings, txs, editing, onClose }: FormProps & { onClose: 
       <Segmented
         value={wallet}
         onChange={setWallet}
-        options={(['usdCash', 'usdCard', 'thbCash'] as WalletKey[]).map((w) => ({ value: w, label: WALLET_LABEL[w] }))}
+        options={(['usdCash', 'usdCard', 'thbCash'] as WalletKey[]).map((w) => ({ value: w, label: walletLabel(w) }))}
       />
       <div className="mt-3">
         <Segmented
@@ -300,7 +301,7 @@ function AdjustForm({ settings, txs, editing, onClose }: FormProps & { onClose: 
         />
       </div>
       <div className="mt-3">
-        <BigAmount label={`Amount (${WALLET_CURRENCY[wallet]})`} symbol={sym} value={amt} onChange={setAmt} />
+        <BigAmount label={`Amount (${WALLET_CURRENCY[wallet] === 'USD' ? homeCode() : 'THB'})`} symbol={sym} value={amt} onChange={setAmt} />
       </div>
       <Field label="Reason">
         <TextInput value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="e.g. Counted cash, ฿200 missing" maxLength={120} />
@@ -366,7 +367,7 @@ export function TxFormSheet({
   const k = kind ?? 'expense'
   const props = { settings, txs, editing, onClose }
   return (
-    <Sheet open={open} onClose={onClose} title={KIND_TITLE[k][editing ? 1 : 0]}>
+    <Sheet open={open} onClose={onClose} title={kindTitle(k, !!editing)}>
       {open && k === 'expense' && <ExpenseForm key={editing?.id ?? 'new'} {...props} />}
       {open && k === 'exchange' && <ExchangeForm key={editing?.id ?? 'new'} {...props} />}
       {open && k === 'topup' && <TopUpForm key={editing?.id ?? 'new'} {...props} />}

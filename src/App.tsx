@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { useSettings, useTransactions } from './lib/hooks'
+import { setHomeCurrency } from './lib/money'
 import type { Transaction } from './lib/types'
 import { Home } from './screens/Home'
 import { Transactions } from './screens/Transactions'
@@ -82,6 +83,9 @@ export default function App() {
 
   const open = useCallback((kind: FormKind) => setForm({ kind }), [])
   const openTx = useCallback((t: Transaction) => setDetailId(t.id), [])
+
+  // Must run before children render so every label/format uses the right currency
+  if (settings) setHomeCurrency(settings.homeCurrency)
 
   if (!settings || !txs) {
     return <div className="flex min-h-[100dvh] items-center justify-center text-muted">Loading…</div>

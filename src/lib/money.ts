@@ -9,11 +9,34 @@ export function sumMoney(values: number[]): number {
   return c / 100
 }
 
-const usdFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+// ---- Home currency (the currency of the "cash" and "card" wallets).
+// Internally those wallets keep their original names (usdCash / usdCard and
+// currency 'USD' on transactions) so existing data never needs migrating; the
+// label and symbol shown to the user come from the selected home currency.
+let HOME = 'USD'
+let homeFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+let homeSymbol = '$'
 
-export function fmtUSD(n: number): string {
+export function setHomeCurrency(code: string | undefined): void {
+  const c = (code || 'USD').toUpperCase()
+  if (c === HOME) return
+  try {
+    homeFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: c })
+    homeSymbol = homeFmt.formatToParts(0).find((p) => p.type === 'currency')?.value ?? c
+    HOME = c
+  } catch {
+    /* unknown code - keep previous */
+  }
+}
+
+/** ISO code of the home currency, e.g. "USD", "EUR". */
+export const homeCode = (): string => HOME
+/** Symbol of the home currency, e.g. "$", "€", "£", "CA$". */
+export const homeSym = (): string => homeSymbol
+
+export function fmtHome(n: number): string {
   const v = round2(n)
-  return usdFmt.format(Object.is(v, -0) ? 0 : v)
+  return homeFmt.format(Object.is(v, -0) ? 0 : v)
 }
 
 export function fmtTHB(n: number, opts: { decimals?: boolean } = {}): string {
@@ -27,8 +50,8 @@ export function fmtTHB(n: number, opts: { decimals?: boolean } = {}): string {
 }
 
 export function fmtSigned(n: number, currency: 'USD' | 'THB'): string {
-  if (round2(n) === 0) return currency === 'USD' ? fmtUSD(0) : fmtTHB(0)
-  const body = currency === 'USD' ? fmtUSD(Math.abs(n)) : fmtTHB(Math.abs(n))
+  if (round2(n) === 0) return currency === 'USD' ? fmtHome(0) : fmtTHB(0)
+  const body = currency === 'USD' ? fmtHome(Math.abs(n)) : fmtTHB(Math.abs(n))
   return `${n > 0 ? '+' : '−'}${body}`
 }
 

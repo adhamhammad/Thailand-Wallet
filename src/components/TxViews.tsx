@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { fmtRate, fmtSigned, fmtTHB, fmtUSD } from '../lib/money'
+import { fmtRate, fmtSigned, fmtTHB, fmtHome, homeCode } from '../lib/money'
 import { deleteTransaction } from '../lib/repo'
 import { errorMessage, fmtDateTime, fmtTime } from '../lib/hooks'
 import type { Transaction } from '../lib/types'
-import { TYPE_LABEL, WALLET_LABEL } from '../lib/types'
+import { currencyCode, TYPE_LABEL, walletLabel } from '../lib/types'
 import { Button, catEmoji, ConfirmSheet, cx, Sheet, useToast } from './ui'
 import { IconDollar, IconEdit, IconExchange, IconSliders, IconTrash } from './icons'
 
@@ -13,11 +13,11 @@ export function txTitle(t: Transaction): string {
     case 'expense':
       return t.category ?? 'Expense'
     case 'exchange':
-      return 'USD → THB exchange'
+      return `${homeCode()} → THB exchange`
     case 'usd_topup':
-      return 'USD cash added'
+      return `${homeCode()} cash added`
     case 'adjustment':
-      return `${WALLET_LABEL[t.wallet ?? 'thbCash']} adjustment`
+      return `${walletLabel(t.wallet ?? 'thbCash')} adjustment`
   }
 }
 
@@ -35,15 +35,15 @@ function amounts(t: Transaction): { main: string; sub: string; positive: boolean
     case 'expense':
       return {
         main: `−${fmtTHB(t.amount)}`,
-        sub: t.method === 'card' ? `Card · ${fmtUSD(-t.usdCardDelta)}` : 'Cash',
+        sub: t.method === 'card' ? `Card · ${fmtHome(-t.usdCardDelta)}` : 'Cash',
         positive: false,
       }
     case 'exchange':
-      return { main: `+${fmtTHB(t.thbCashDelta)}`, sub: `−${fmtUSD(t.amount)} @ ${fmtRate(t.rate)}`, positive: true }
+      return { main: `+${fmtTHB(t.thbCashDelta)}`, sub: `−${fmtHome(t.amount)} @ ${fmtRate(t.rate)}`, positive: true }
     case 'usd_topup':
-      return { main: `+${fmtUSD(t.amount)}`, sub: 'USD cash', positive: true }
+      return { main: `+${fmtHome(t.amount)}`, sub: `${homeCode()} cash`, positive: true }
     case 'adjustment':
-      return { main: fmtSigned(t.amount, t.currency), sub: WALLET_LABEL[t.wallet ?? 'thbCash'], positive: t.amount > 0 }
+      return { main: fmtSigned(t.amount, t.currency), sub: walletLabel(t.wallet ?? 'thbCash'), positive: t.amount > 0 }
   }
 }
 
@@ -109,12 +109,12 @@ export function TxDetailSheet({ t, onClose, onEdit }: { t: Transaction | null; o
           <D k="Type" v={TYPE_LABEL[t.type]} />
           {t.description && <D k="Description" v={t.description} />}
           {t.category && <D k="Category" v={`${catEmoji(t.category)} ${t.category}`} />}
-          {t.method && <D k="Payment method" v={t.method === 'card' ? 'Card (USD)' : 'Cash (THB)'} />}
-          <D k="Original amount" v={<span className="num">{t.currency === 'USD' ? fmtUSD(t.amount) : fmtTHB(t.amount)} {t.currency}</span>} />
-          {t.rate !== undefined && <D k="Exchange rate" v={<span className="num">{fmtRate(t.rate)} THB/USD</span>} />}
+          {t.method && <D k="Payment method" v={t.method === 'card' ? `Card (${homeCode()})` : 'Cash (THB)'} />}
+          <D k="Original amount" v={<span className="num">{t.currency === 'USD' ? fmtHome(t.amount) : fmtTHB(t.amount)} {currencyCode(t.currency)}</span>} />
+          {t.rate !== undefined && <D k="Exchange rate" v={<span className="num">{fmtRate(t.rate)} THB/{homeCode()}</span>} />}
           {t.feeThb !== undefined && t.type === 'exchange' && <D k="Fee" v={<span className="num">{fmtTHB(t.feeThb)}</span>} />}
-          {t.usdEstimate !== undefined && <D k="Estimated USD" v={<span className="num">{fmtUSD(t.usdEstimate)}</span>} />}
-          <D k="USD impact" v={<span className="num">{fmtSigned(usdImpact, 'USD')}{t.usdCashDelta && t.usdCardDelta ? '' : t.usdCashDelta ? ' (cash)' : t.usdCardDelta ? ' (card)' : ''}</span>} />
+          {t.usdEstimate !== undefined && <D k={`Estimated ${homeCode()}`} v={<span className="num">{fmtHome(t.usdEstimate)}</span>} />}
+          <D k={`${homeCode()} impact`} v={<span className="num">{fmtSigned(usdImpact, 'USD')}{t.usdCashDelta && t.usdCardDelta ? '' : t.usdCashDelta ? ' (cash)' : t.usdCardDelta ? ' (card)' : ''}</span>} />
           <D k="THB impact" v={<span className="num">{fmtSigned(t.thbCashDelta, 'THB')}</span>} />
           <D k="Transaction ID" v={t.id} mono />
         </div>

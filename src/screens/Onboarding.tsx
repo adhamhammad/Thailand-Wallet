@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { fmtUSD, parseAmount } from '../lib/money'
+import { fmtHome, homeCode, homeSym, parseAmount, setHomeCurrency } from '../lib/money'
+import { CurrencySelect } from '../components/CurrencySelect'
 import { completeOnboarding, importBackup, validateBackup } from '../lib/repo'
 import { errorMessage } from '../lib/hooks'
 import { Button, Field, NumberInput, useToast } from '../components/ui'
@@ -10,6 +11,14 @@ export function Onboarding() {
   const [cash, setCash] = useState('')
   const [card, setCard] = useState('')
   const [rate, setRate] = useState('33.50')
+  const [currency, setCurrency] = useState(homeCode())
+  const changeCurrency = (c: string) => {
+    setHomeCurrency(c)
+    setCurrency(c)
+    // 33.50 is a USD rate; don't pre-fill a misleading rate for other currencies
+    if (c !== 'USD' && rate === '33.50') setRate('')
+    if (c === 'USD' && rate === '') setRate('33.50')
+  }
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const c = cash.trim() === '' ? 0 : parseAmount(cash)
@@ -25,22 +34,25 @@ export function Onboarding() {
         </div>
         <h1 className="mt-6 text-[32px] font-semibold leading-tight tracking-tight">Welcome to<br />Thailand Wallet</h1>
         <p className="mt-3 text-[16px] leading-relaxed text-muted">
-          Track your USD cash, USD card and Thai Baht in one place. Enter what you're starting the trip with.
+          Track your cash, your bank card and Thai Baht in one place. Choose your home currency and enter what you're starting the trip with.
         </p>
 
-        <Field label="Starting USD cash" hint="Physical US dollars you're carrying.">
-          <NumberInput value={cash} onChange={setCash} prefix="$" placeholder="0.00" autoFocus />
+        <Field label="Home currency" hint="The currency of the cash you bring and of your bank card.">
+          <CurrencySelect value={currency} onChange={changeCurrency} />
         </Field>
-        <Field label="Starting USD card balance" hint="Available balance on your international card.">
-          <NumberInput value={card} onChange={setCard} prefix="$" placeholder="0.00" />
+        <Field label={`Starting ${currency} cash`} hint="Physical cash you're carrying.">
+          <NumberInput value={cash} onChange={setCash} prefix={homeSym()} placeholder="0.00" />
+        </Field>
+        <Field label={`Starting ${currency} card balance`} hint="Available balance on your bank card.">
+          <NumberInput value={card} onChange={setCard} prefix={homeSym()} placeholder="0.00" />
         </Field>
         <Field label="Typical exchange rate" hint="Used to pre-fill forms. You'll enter the real rate for each exchange.">
-          <NumberInput value={rate} onChange={setRate} suffix="THB / USD" />
+          <NumberInput value={rate} onChange={setRate} suffix={`THB / ${currency}`} placeholder="e.g. 33.50" />
         </Field>
 
         <div className="mt-5 flex gap-3 rounded-2xl border border-line bg-surface p-4 text-[13px] leading-relaxed text-muted">
           <span className="text-accent"><IconShield size={20} /></span>
-          <span>THB cash starts at ฿0. Have GBP to exchange? Add the USD you receive later with “Add USD Cash”. Your data never leaves this device.</span>
+          <span>THB cash starts at ฿0 and grows when you record exchanges. You can change your starting balances later in Settings. Your data never leaves this device.</span>
         </div>
       </div>
 
@@ -51,8 +63,8 @@ export function Onboarding() {
           onClick={async () => {
             setBusy(true)
             try {
-              await completeOnboarding({ startUsdCash: c, startUsdCard: k, defaultRate: r })
-              toast(`Wallet ready · ${fmtUSD(c + k)} total`)
+              await completeOnboarding({ startUsdCash: c, startUsdCard: k, defaultRate: r, homeCurrency: currency })
+              toast(`Wallet ready · ${fmtHome(c + k)} total`)
             } catch (e) {
               toast(errorMessage(e), 'error')
               setBusy(false)

@@ -1,5 +1,6 @@
 import type { Transaction } from './types'
-import { TYPE_LABEL } from './types'
+import { currencyCode, TYPE_LABEL } from './types'
+import { homeCode } from './money'
 
 const esc = (v: unknown): string => {
   const s = v == null ? '' : String(v)
@@ -9,6 +10,7 @@ const esc = (v: unknown): string => {
 }
 
 export function transactionsToCsv(txs: readonly Transaction[]): string {
+  const H = homeCode()
   const header = [
     'ID',
     'Date',
@@ -18,11 +20,11 @@ export function transactionsToCsv(txs: readonly Transaction[]): string {
     'Payment Method',
     'Amount',
     'Currency',
-    'Rate (THB/USD)',
+    `Rate (THB/${H})`,
     'Fee (THB)',
-    'USD Cash Impact',
-    'USD Card Impact',
-    'USD Impact',
+    `${H} Cash Impact`,
+    `${H} Card Impact`,
+    `${H} Impact`,
     'THB Impact',
   ]
   const rows = [...txs]
@@ -35,7 +37,7 @@ export function transactionsToCsv(txs: readonly Transaction[]): string {
       t.category ?? '',
       t.method ?? '',
       t.amount.toFixed(2),
-      t.currency,
+      currencyCode(t.currency),
       t.rate ?? '',
       t.feeThb ?? '',
       t.usdCashDelta.toFixed(2),

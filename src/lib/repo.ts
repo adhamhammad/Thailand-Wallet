@@ -17,6 +17,7 @@ export function defaultSettings(): Settings {
     cardRate: 33.5,
     defaultMethod: 'cash',
     theme: 'forest',
+    homeCurrency: 'USD',
     customCategories: [],
     createdAt: Date.now(),
   }
@@ -27,7 +28,12 @@ export async function getSettings(): Promise<Settings> {
   return { ...defaultSettings(), ...(s ?? {}) }
 }
 
-export async function completeOnboarding(v: { startUsdCash: number; startUsdCard: number; defaultRate?: number }): Promise<Settings> {
+export async function completeOnboarding(v: {
+  startUsdCash: number
+  startUsdCard: number
+  defaultRate?: number
+  homeCurrency?: string
+}): Promise<Settings> {
   if (!(v.startUsdCash >= 0) || !(v.startUsdCard >= 0)) throw new LedgerError('Starting balances must be zero or more.')
   const s: Settings = {
     ...(await getSettings()),
@@ -35,6 +41,7 @@ export async function completeOnboarding(v: { startUsdCash: number; startUsdCard
     startUsdCash: round2(v.startUsdCash),
     startUsdCard: round2(v.startUsdCard),
     startThbCash: 0,
+    homeCurrency: (v.homeCurrency || 'USD').toUpperCase(),
   }
   if (v.defaultRate && v.defaultRate > 0) {
     s.defaultRate = v.defaultRate
@@ -55,6 +62,12 @@ export async function updateSettings(patch: Partial<Omit<Settings, 'id'>>): Prom
       next[k] = round2(next[k])
     }
     if (!(next.defaultRate > 0) || !(next.cardRate > 0)) throw new LedgerError('Exchange rates must be greater than zero.')
+    next.homeCurrency = (next.homeCurrency || 'USD').toUpperCase()
+    try {
+      new Intl.NumberFormat('en-US', { style: 'currency', currency: next.homeCurrency })
+    } catch {
+      throw new LedgerError('Unknown currency.')
+    }
     const txs = await db.transactions.toArray()
     assertNoNegative(computeBalances(cur, txs), computeBalances(next, txs))
     await db.settings.put(next)

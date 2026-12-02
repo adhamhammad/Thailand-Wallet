@@ -103,12 +103,14 @@ try {
   check('T4 USD card', b.usdCard, '$900.00')
   check('T4 THB cash unchanged', b.thb, '฿9,350')
 
-  // ---- TEST 5: add USD cash
-  await page.getByRole('button', { name: 'Add USD Cash' }).click()
-  await dialog().getByLabel('USD received').fill('260')
-  await dialog().getByLabel('Description (optional)').fill('£200 exchanged to USD')
-  await dialog().getByRole('button', { name: 'Add USD cash' }).click()
+  // ---- TEST 5: extra $260 (GBP exchanged) added to starting cash in Settings
+  check('No separate "Add USD Cash" action', await page.getByRole('button', { name: 'Add USD Cash' }).count(), 0)
+  await nav('Settings')
+  await page.getByRole('button', { name: /Starting balances/ }).click()
+  await dialog().getByLabel('USD cash').fill('1760')
+  await dialog().getByRole('button', { name: 'Save' }).click()
   await dialog().waitFor({ state: 'detached' })
+  await nav('Home')
   check('T5 USD cash', (await bal()).usdCash, '$1,460.00')
 
   // Negative-balance guard in the UI
@@ -165,7 +167,7 @@ try {
   const after = await bal()
   check('T7 balances identical after reopen', JSON.stringify(after), JSON.stringify(before))
   await nav('Transactions')
-  check('T7 transactions after reopen', await page.getByText(/^3 transactions/).count(), 1)
+  check('T7 transactions after reopen', await page.getByText(/^2 transactions/).count(), 1)
   await nav('Home')
 
   // ---- Service worker + manifest
@@ -226,12 +228,12 @@ try {
   const backupPath = SHOTS + 'backup.json'
   await dl.saveAs(backupPath)
   const backup = JSON.parse(readFileSync(backupPath, 'utf8'))
-  check('T10 backup has 5 transactions', backup.transactions.length, 5)
+  check('T10 backup has 4 transactions', backup.transactions.length, 4)
   const csvPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: /Export CSV/ }).click()
   const csv = await csvPromise
   await csv.saveAs(SHOTS + 'transactions.csv')
-  check('CSV rows', readFileSync(SHOTS + 'transactions.csv', 'utf8').trim().split('\n').length, 6)
+  check('CSV rows', readFileSync(SHOTS + 'transactions.csv', 'utf8').trim().split('\n').length, 5)
 
   await page.getByRole('button', { name: 'Reset application' }).click()
   check('Reset requires confirmation', await dialog().getByRole('button', { name: 'Erase all data' }).isDisabled(), true)
@@ -243,7 +245,29 @@ try {
   await page.getByTestId('bal-thb').waitFor()
   check('T10 balances restored', JSON.stringify(await bal()), JSON.stringify(snapshot))
   await nav('Transactions')
-  check('T10 transactions restored', await page.getByText(/^5 transactions/).count(), 1)
+  check('T10 transactions restored', await page.getByText(/^4 transactions/).count(), 1)
+
+  // ---- Home currency: start fresh with EUR
+  await nav('Settings')
+  await page.getByRole('button', { name: 'Reset application' }).click()
+  await dialog().getByLabel('Type RESET to confirm').fill('RESET')
+  await dialog().getByRole('button', { name: 'Erase all data' }).click()
+  await page.getByLabel('Home currency').selectOption('EUR')
+  await page.getByLabel('Starting EUR cash').fill('800')
+  await page.getByLabel('Starting EUR card balance').fill('400')
+  await page.getByLabel('Typical exchange rate').fill('38')
+  await page.getByRole('button', { name: 'Start my trip' }).click()
+  await page.getByTestId('bal-thb').waitFor()
+  b = await bal()
+  check('EUR cash shown in euros', b.usdCash, '€800.00')
+  check('EUR wallet label', await page.getByText(/€\s*EUR Cash/).count(), 1)
+  await page.getByRole('button', { name: 'Exchange EUR' }).click()
+  await dialog().getByLabel('EUR exchanged').fill('100')
+  await dialog().getByRole('button', { name: 'Confirm exchange' }).click()
+  await dialog().waitFor({ state: 'detached' })
+  b = await bal()
+  check('EUR exchange', `${b.usdCash} ${b.thb}`, '€700.00 ฿3,800')
+  await page.screenshot({ path: SHOTS + '09-home-eur.png' })
 
   check('No uncaught page errors', errors.join(' | '), '')
 } catch (e) {

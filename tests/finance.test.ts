@@ -17,6 +17,8 @@ import {
 import { transactionToInput, exchangeThbReceived } from '../src/lib/ledger'
 import { exchangeStats, overview, spendingStats } from '../src/lib/stats'
 import { transactionsToCsv } from '../src/lib/csv'
+import { fmtHome, homeCode, setHomeCurrency } from '../src/lib/money'
+import { walletLabel } from '../src/lib/types'
 import type { ExpenseInput } from '../src/lib/types'
 
 const T0 = new Date('2026-12-10T10:00:00').getTime()
@@ -220,5 +222,49 @@ describe('Statistics', () => {
     const csv = transactionsToCsv(txs)
     expect(csv.split('\r\n')[0]).toContain('USD Impact')
     expect(csv.trim().split('\r\n')).toHaveLength(5)
+  })
+})
+
+describe('Home currency', () => {
+  it('defaults to USD and existing data keeps working', async () => {
+    setDb(new WalletDB('tw-test-currency'))
+    await getDb().delete()
+    setDb(new WalletDB('tw-test-currency'))
+    expect((await getSettings()).homeCurrency).toBe('USD')
+    expect(homeCode()).toBe('USD')
+    expect(fmtHome(1460)).toBe('$1,460.00')
+  })
+
+  it('stores the chosen currency and relabels wallets, without changing any amounts', async () => {
+    await completeOnboarding({ startUsdCash: 1500, startUsdCard: 1000, defaultRate: 38, homeCurrency: 'eur' })
+    const s = await getSettings()
+    expect(s.homeCurrency).toBe('EUR')
+    setHomeCurrency(s.homeCurrency)
+    expect(fmtHome(1500)).toBe('€1,500.00')
+    expect(walletLabel('usdCash')).toBe('EUR Cash')
+    expect(walletLabel('usdCard')).toBe('EUR Card')
+    await addTransaction({ type: 'exchange', date: T0, usd: 300, rate: 38, feeThb: 0 })
+    expect(await getBalances()).toEqual({ usdCash: 1200, usdCard: 1000, thbCash: 11400 })
+    await expect(addTransaction({ type: 'exchange', date: T0, usd: 5000, rate: 38, feeThb: 0 })).rejects.toThrow(/Not enough EUR Cash/)
+    const csv = transactionsToCsv(await listTransactions())
+    expect(csv).toContain('EUR Cash Impact')
+    expect(csv).toContain(',EUR,')
+    await updateSettings({ homeCurrency: 'GBP' })
+    expect(await getBalances()).toEqual({ usdCash: 1200, usdCard: 1000, thbCash: 11400 })
+    await expect(updateSettings({ homeCurrency: 'XYZ1' })).rejects.toThrow(/Unknown currency/)
+    // backups carry the currency
+    const b = await exportBackup('t')
+    expect(b.settings.homeCurrency).toBe('GBP')
+    setHomeCurrency('USD')
+  })
+
+  it('adding extra cash via starting balance (e.g. GBP exchanged → +260)', async () => {
+    setDb(new WalletDB('tw-test-extra'))
+    await getDb().delete()
+    setDb(new WalletDB('tw-test-extra'))
+    await completeOnboarding({ startUsdCash: 1500, startUsdCard: 1000 })
+    await addTransaction({ type: 'exchange', date: T0, usd: 300, rate: 33.5, feeThb: 50 })
+    await updateSettings({ startUsdCash: 1500 + 260 })
+    expect(await getBalances()).toEqual({ usdCash: 1460, usdCard: 1000, thbCash: 10000 })
   })
 })

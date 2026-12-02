@@ -1,3 +1,5 @@
+import { homeCode } from './money'
+
 export type TxType = 'exchange' | 'expense' | 'usd_topup' | 'adjustment'
 export type PaymentMethod = 'cash' | 'card'
 export type WalletKey = 'usdCash' | 'usdCard' | 'thbCash'
@@ -49,6 +51,8 @@ export interface Settings {
   cardRate: number
   defaultMethod: PaymentMethod
   theme: Theme
+  /** ISO code of the currency of the cash + card wallets (default USD). */
+  homeCurrency: string
   customCategories: string[]
   createdAt: number
 }
@@ -106,11 +110,12 @@ export const DEFAULT_CATEGORIES = [
   'Other',
 ] as const
 
-export const WALLET_LABEL: Record<WalletKey, string> = {
-  usdCash: 'USD Cash',
-  usdCard: 'USD Card',
-  thbCash: 'THB Cash',
+export function walletLabel(w: WalletKey): string {
+  return w === 'usdCash' ? `${homeCode()} Cash` : w === 'usdCard' ? `${homeCode()} Card` : 'THB Cash'
 }
+
+/** Display code for a stored transaction currency ('USD' = home currency). */
+export const currencyCode = (c: Currency): string => (c === 'USD' ? homeCode() : 'THB')
 
 export const WALLET_CURRENCY: Record<WalletKey, Currency> = {
   usdCash: 'USD',
@@ -121,6 +126,6 @@ export const WALLET_CURRENCY: Record<WalletKey, Currency> = {
 export const TYPE_LABEL: Record<TxType, string> = {
   exchange: 'Exchange',
   expense: 'Expense',
-  usd_topup: 'USD Cash Top-up',
+  usd_topup: 'Cash Top-up',
   adjustment: 'Adjustment',
 }

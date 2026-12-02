@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { fmtRate, fmtTHB, fmtUSD, parseAmount } from '../lib/money'
+import { fmtRate, fmtTHB, fmtHome, homeCode, homeSym, parseAmount } from '../lib/money'
+import { CurrencySelect } from '../components/CurrencySelect'
+import { currencyName } from '../lib/currency'
 import { exportBackup, importBackup, resetAll, updateSettings, validateBackup } from '../lib/repo'
 import { transactionsToCsv } from '../lib/csv'
 import { errorMessage, saveFile } from '../lib/hooks'
@@ -21,6 +23,7 @@ import {
   IconTrash,
   IconUpload,
   IconDollar,
+  IconCash,
 } from '../components/icons'
 import type { FormKind } from '../forms/TxForms'
 
@@ -38,7 +41,7 @@ export function Settings({
   checkUpdate: () => Promise<void>
 }) {
   const toast = useToast()
-  const [sheet, setSheet] = useState<null | 'balances' | 'rates' | 'categories' | 'reset' | 'import'>(null)
+  const [sheet, setSheet] = useState<null | 'balances' | 'rates' | 'currency' | 'categories' | 'reset' | 'import'>(null)
   const [pending, setPending] = useState<{ data: unknown; count: number; when: string } | null>(null)
   const [persisted, setPersisted] = useState<boolean | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -86,8 +89,9 @@ export function Settings({
 
       <SectionTitle>Wallet</SectionTitle>
       <Group>
-        <Item icon={<IconDollar size={20} />} label="Starting balances" value={fmtUSD(settings.startUsdCash + settings.startUsdCard)} onClick={() => setSheet('balances')} />
-        <Item icon={<IconExchange size={20} />} label="Exchange preferences" value={`${fmtRate(settings.defaultRate)} THB/USD`} onClick={() => setSheet('rates')} />
+        <Item icon={<IconDollar size={20} />} label="Starting balances" value={fmtHome(settings.startUsdCash + settings.startUsdCard)} onClick={() => setSheet('balances')} />
+        <Item icon={<IconCash size={20} />} label="Home currency" value={homeCode()} onClick={() => setSheet('currency')} />
+        <Item icon={<IconExchange size={20} />} label="Exchange preferences" value={`${fmtRate(settings.defaultRate)} THB/${homeCode()}`} onClick={() => setSheet('rates')} />
         <Item icon={<IconTag size={20} />} label="Categories" value={`${DEFAULT_CATEGORIES.length + settings.customCategories.length}`} onClick={() => setSheet('categories')} />
         <Item icon={<IconSliders size={20} />} label="Adjust a balance" value="Correct cash or card" onClick={() => open('adjust')} />
       </Group>
@@ -141,6 +145,7 @@ export function Settings({
 
       <BalancesSheet open={sheet === 'balances'} settings={settings} onClose={() => setSheet(null)} />
       <RatesSheet open={sheet === 'rates'} settings={settings} onClose={() => setSheet(null)} />
+      <CurrencySheet open={sheet === 'currency'} settings={settings} txCount={txs.length} onClose={() => setSheet(null)} />
       <CategoriesSheet open={sheet === 'categories'} settings={settings} txs={txs} onClose={() => setSheet(null)} />
       <ConfirmSheet
         open={sheet === 'import'}
@@ -241,11 +246,11 @@ function BalancesSheet({ open, settings, onClose }: { open: boolean; settings: S
       <p className="text-[14px] leading-relaxed text-muted">
         What you had when the trip started. All current balances are recalculated from these plus your transactions.
       </p>
-      <Field label="USD cash">
-        <NumberInput value={cash} onChange={setCash} prefix="$" />
+      <Field label={`${homeCode()} cash`} hint="Received extra cash later (e.g. exchanged other currency)? Add it here.">
+        <NumberInput value={cash} onChange={setCash} prefix={homeSym()} />
       </Field>
-      <Field label="USD card">
-        <NumberInput value={card} onChange={setCard} prefix="$" />
+      <Field label={`${homeCode()} card`}>
+        <NumberInput value={card} onChange={setCard} prefix={homeSym()} />
       </Field>
       <Field label="THB cash" hint="Usually ฿0 – baht comes from exchanges.">
         <NumberInput value={thb} onChange={setThb} prefix="฿" />
@@ -294,11 +299,11 @@ function RatesSheet({ open, settings, onClose }: { open: boolean; settings: S; o
       <p className="text-[14px] leading-relaxed text-muted">
         These pre-fill new entries and are updated automatically with the last rate you used. Changing them never alters past transactions.
       </p>
-      <Field label="Default cash exchange rate" hint={`Example: $100 → ${r > 0 ? fmtTHB(100 * r) : '—'}`}>
-        <NumberInput value={rate} onChange={setRate} suffix="THB / USD" />
+      <Field label="Default cash exchange rate" hint={`Example: ${fmtHome(100)} → ${r > 0 ? fmtTHB(100 * r) : '—'}`}>
+        <NumberInput value={rate} onChange={setRate} suffix={`THB / ${homeCode()}`} />
       </Field>
       <Field label="Default card conversion rate">
-        <NumberInput value={cardRate} onChange={setCardRate} suffix="THB / USD" />
+        <NumberInput value={cardRate} onChange={setCardRate} suffix={`THB / ${homeCode()}`} />
       </Field>
       <Field label="Default payment method">
         <Segmented value={method} onChange={setMethod} options={[{ value: 'cash', label: 'Cash' }, { value: 'card', label: 'Card' }]} />
@@ -351,6 +356,49 @@ function CategoriesSheet({ open, settings, txs, onClose }: { open: boolean; sett
         <TextInput value={name} onChange={(e) => setName(e.target.value)} placeholder="New category, e.g. Massage" maxLength={24} />
         <Button type="submit" disabled={!name.trim()} className="shrink-0">Add</Button>
       </form>
+    </Sheet>
+  )
+}
+
+function CurrencySheet({ open, settings, txCount, onClose }: { open: boolean; settings: S; txCount: number; onClose: () => void }) {
+  const toast = useToast()
+  const [code, setCode] = useState(settings.homeCurrency)
+  useEffect(() => {
+    if (open) setCode(settings.homeCurrency)
+  }, [open, settings])
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Home currency"
+      footer={
+        <Button
+          className="w-full"
+          disabled={code === settings.homeCurrency}
+          onClick={async () => {
+            try {
+              await updateSettings({ homeCurrency: code })
+              toast(`Home currency set to ${code}`)
+              onClose()
+            } catch (e) {
+              toast(errorMessage(e), 'error')
+            }
+          }}
+        >
+          Save
+        </Button>
+      }
+    >
+      <p className="text-[14px] leading-relaxed text-muted">The currency of the cash you brought and of your bank card. THB stays your local currency.</p>
+      <Field label="Currency">
+        <CurrencySelect value={code} onChange={setCode} />
+      </Field>
+      {txCount > 0 && code !== settings.homeCurrency && (
+        <div role="alert" className="mt-4 rounded-2xl border border-warn/30 bg-warn/10 px-4 py-3 text-[14px] leading-relaxed text-warn">
+          Amounts are not converted. Your {txCount} existing transactions and starting balances will simply be shown in {currencyName(code)} instead of{' '}
+          {currencyName(settings.homeCurrency)}. Only change this if you picked the wrong currency.
+        </div>
+      )}
     </Sheet>
   )
 }

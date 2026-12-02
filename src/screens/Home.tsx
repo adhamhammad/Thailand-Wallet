@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { fmtRate, fmtTHB, fmtUSD } from '../lib/money'
+import { fmtRate, fmtTHB, fmtHome, homeCode, homeSym } from '../lib/money'
 import { overview } from '../lib/stats'
 import type { Settings, Transaction } from '../lib/types'
 import { catColor, catEmoji, Card, cx, SectionTitle } from '../components/ui'
-import { IconCard, IconCash, IconChevron, IconDollar, IconExchange, IconPlus } from '../components/icons'
+import { IconCard, IconCash, IconChevron, IconExchange, IconPlus } from '../components/icons'
 import { TxRow } from '../components/TxViews'
 import type { FormKind } from '../forms/TxForms'
 
@@ -43,19 +43,18 @@ export function Home({
         <div className="num mt-2 text-[42px] font-semibold leading-none tracking-tight text-white" data-testid="bal-thb">
           {fmtTHB(b.thbCash)}
         </div>
-        <div className="num mt-2 text-[14px] text-[#b9d9c7]">≈ {fmtUSD(b.thbCash / o.refRate)} at {fmtRate(o.refRate)}</div>
+        <div className="num mt-2 text-[14px] text-[#b9d9c7]">≈ {fmtHome(b.thbCash / o.refRate)} at {fmtRate(o.refRate)}</div>
       </div>
 
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <BalanceCard label="USD Cash" icon={<IconDollar size={16} />} value={fmtUSD(b.usdCash)} testId="bal-usd-cash" sub={`≈ ${fmtTHB(b.usdCash * o.refRate)}`} />
-        <BalanceCard label="USD Card" icon={<IconCard size={16} />} value={fmtUSD(b.usdCard)} testId="bal-usd-card" sub={`≈ ${fmtTHB(b.usdCard * o.refRate)}`} />
+        <BalanceCard label={`${homeCode()} Cash`} icon={<span className="text-[14px] leading-none">{homeSym()}</span>} value={fmtHome(b.usdCash)} testId="bal-usd-cash" sub={`≈ ${fmtTHB(b.usdCash * o.refRate)}`} />
+        <BalanceCard label={`${homeCode()} Card`} icon={<IconCard size={16} />} value={fmtHome(b.usdCard)} testId="bal-usd-card" sub={`≈ ${fmtTHB(b.usdCard * o.refRate)}`} />
       </div>
 
       {/* Quick actions */}
-      <div className="mt-4 grid grid-cols-3 gap-3">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Action primary label="Add Expense" icon={<IconPlus size={24} />} onClick={() => open('expense')} />
-        <Action label="Exchange USD" icon={<IconExchange size={22} />} onClick={() => open('exchange')} />
-        <Action label="Add USD Cash" icon={<IconDollar size={22} />} onClick={() => open('topup')} />
+        <Action label={`Exchange ${homeCode()}`} icon={<IconExchange size={22} />} onClick={() => open('exchange')} />
       </div>
 
       {/* Remaining funds + budget */}
@@ -64,7 +63,7 @@ export function Home({
           <div>
             <div className="text-[13px] text-muted">Remaining available funds</div>
             <div className="num mt-1 text-[26px] font-semibold tracking-tight">{fmtTHB(o.remainingThb)}</div>
-            <div className="num text-[13px] text-muted">≈ {fmtUSD(o.remainingUsd)}</div>
+            <div className="num text-[13px] text-muted">≈ {fmtHome(o.remainingUsd)}</div>
           </div>
           <div className="text-right">
             <div className="num text-[22px] font-semibold text-accent">{Math.round(o.budgetPct * 100)}%</div>
@@ -74,16 +73,16 @@ export function Home({
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(o.budgetPct * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Budget remaining">
           <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${o.budgetPct * 100}%` }} />
         </div>
-        <div className="num mt-2 text-[12px] text-faint">Budget {fmtUSD(o.budgetUsd)} (starting funds + USD added)</div>
+        <div className="num mt-2 text-[12px] text-faint">Budget {fmtHome(o.budgetUsd)} (starting funds + additions)</div>
       </Card>
 
       {/* Stats */}
       <div className="mt-3 grid grid-cols-2 gap-3">
-        <Stat label="Total spent" value={fmtTHB(o.spend.total)} sub={`≈ ${fmtUSD(o.spend.total / o.refRate)}`} testId="stat-total" />
-        <Stat label="Today" value={fmtTHB(o.spend.today)} sub={`≈ ${fmtUSD(o.spend.today / o.refRate)}`} />
+        <Stat label="Total spent" value={fmtTHB(o.spend.total)} sub={`≈ ${fmtHome(o.spend.total / o.refRate)}`} testId="stat-total" />
+        <Stat label="Today" value={fmtTHB(o.spend.today)} sub={`≈ ${fmtHome(o.spend.today / o.refRate)}`} />
         <Stat label="Daily average" value={fmtTHB(o.spend.avgDaily)} sub={o.spend.days ? `over ${o.spend.days} day${o.spend.days > 1 ? 's' : ''}` : 'no spending yet'} />
-        <Stat label="Total exchanged" value={fmtUSD(o.exchange.usd)} sub={`→ ${fmtTHB(o.exchange.thb)}`} />
-        <Stat label="Avg exchange rate" value={o.exchange.weightedRate ? fmtRate(o.exchange.weightedRate) : '—'} sub={o.exchange.effectiveRate ? `effective ${fmtRate(o.exchange.effectiveRate)}` : 'THB per USD'} />
+        <Stat label="Total exchanged" value={fmtHome(o.exchange.usd)} sub={`→ ${fmtTHB(o.exchange.thb)}`} />
+        <Stat label="Avg exchange rate" value={o.exchange.weightedRate ? fmtRate(o.exchange.weightedRate) : '—'} sub={o.exchange.effectiveRate ? `effective ${fmtRate(o.exchange.effectiveRate)}` : `THB per ${homeCode()}`} />
         <Stat label="Transactions" value={String(o.txCount)} sub={`${o.spend.count} expense${o.spend.count === 1 ? '' : 's'}`} />
       </div>
 
@@ -138,7 +137,7 @@ export function Home({
       </SectionTitle>
       <Card className="overflow-hidden py-1">
         {txs.length === 0 ? (
-          <Empty text="No transactions yet. Start by exchanging some USD or adding an expense." />
+          <Empty text={`No transactions yet. Start by exchanging some ${homeCode()} or adding an expense.`} />
         ) : (
           <div className="divide-y divide-line">
             {txs.slice(0, 5).map((t) => (
@@ -171,11 +170,11 @@ function Action({ label, icon, onClick, primary }: { label: string; icon: React.
       type="button"
       onClick={onClick}
       className={cx(
-        'press flex min-h-[96px] flex-col items-center justify-center gap-2 rounded-3xl border px-2 text-[13px] font-semibold leading-tight',
+        'press flex min-h-[72px] items-center justify-center gap-2.5 whitespace-nowrap rounded-3xl border px-3 text-[15px] font-semibold',
         primary ? 'border-transparent bg-accent text-accent-ink' : 'border-line bg-surface text-text',
       )}
     >
-      <span className={cx('flex h-10 w-10 items-center justify-center rounded-full', primary ? 'bg-black/10' : 'bg-accent-soft text-accent')}>{icon}</span>
+      <span className={cx('flex h-10 w-10 shrink-0 items-center justify-center rounded-full', primary ? 'bg-black/10' : 'bg-accent-soft text-accent')}>{icon}</span>
       {label}
     </button>
   )
