@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+/* ---------- Themes (CSS variables) ---------- */
+:root,
+[data-theme="forest"] {
+  color-scheme: dark;
+  --bg: #0b0d0c;
+  --surface: #121614;
+  --surface-2: #181d1a;
+  --surface-3: #202722;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.12);
+  --text: #edf3ef;
+  --muted: #8d9a92;
+  --faint: #5d6862;
+  --accent: #46b97f;
+  --accent-strong: #2e9a64;
+  --accent-soft: rgba(70, 185, 127, 0.14);
+  --accent-ink: #04150c;
+  --danger: #ef6b62;
+  --danger-soft: rgba(239, 107, 98, 0.14);
+  --warn: #e3a63b;
+  --hero-a: #173326;
+  --hero-b: #0f1a14;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+
+[data-theme="midnight"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --surface: #0c0f0d;
+  --surface-2: #121614;
+  --surface-3: #1a1f1c;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --hero-a: #10261b;
+  --hero-b: #070c09;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f5f3;
+  --surface: #ffffff;
+  --surface-2: #f1f4f2;
+  --surface-3: #e6ebe8;
+  --line: rgba(10, 30, 20, 0.08);
+  --line-strong: rgba(10, 30, 20, 0.14);
+  --text: #0f1a14;
+  --muted: #5b6a61;
+  --faint: #8a978f;
+  --accent: #1f8a55;
+  --accent-strong: #187146;
+  --accent-soft: rgba(31, 138, 85, 0.1);
+  --accent-ink: #ffffff;
+  --danger: #c9423a;
+  --danger-soft: rgba(201, 66, 58, 0.1);
+  --hero-a: #1d5a3d;
+  --hero-b: #143e2a;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warn: var(--warn);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.pt-safe { padding-top: max(env(safe-area-inset-top), 12px); }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pb-nav { padding-bottom: calc(env(safe-area-inset-bottom) + 96px); }
+
+@layer base {
+  /* iOS zooms on inputs < 16px – keep 16px+ */
+  input, select, textarea, button { font: inherit; }
+  input, select, textarea { font-size: 16px; }
+}
+
+input[type="datetime-local"], input[type="date"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 48px;
+}
+input[type="datetime-local"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+
+.press { transition: transform 120ms ease, background-color 150ms ease, opacity 150ms ease; }
+.press:active { transform: scale(0.97); }
+
+.hide-scrollbar { scrollbar-width: none; }
+.hide-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.animate-sheet { animation: sheet-in 260ms cubic-bezier(0.2, 0.9, 0.25, 1); }
+.animate-fade { animation: fade-in 200ms ease; }
+.animate-toast { animation: toast-in 200ms ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet, .animate-fade, .animate-toast { animation: none; }
+  .press:active { transform: none; }
+}
+
+/* Recharts focus outline off (we have tooltips) */
+.recharts-wrapper *:focus { outline: none; }

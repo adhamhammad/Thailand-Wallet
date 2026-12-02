@@ -1,0 +1,8 @@
+node_modules
+dist
+dev-dist
+e2e-shots
+*.local
+.DS_Store
+# never commit personal financial backups
+*backup*.json
