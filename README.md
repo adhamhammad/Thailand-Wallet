@@ -1,5 +1,7 @@
 # Thailand Wallet 🇹🇭
 
+**Live app:** https://adhamhammad.github.io/Thailand-Wallet/
+
 A private, offline-first travel finance PWA. It tracks three balances (USD Cash, USD Card, THB Cash),
 currency exchanges, cash and card expenses, analytics and backups. All data stays on your phone in
 IndexedDB. There is no account, no server and nothing is uploaded.
