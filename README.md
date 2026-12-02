@@ -1,32 +1,43 @@
-# React + TypeScript + Vite
+# Thailand Wallet 🇹🇭
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A private, offline-first travel finance PWA. It tracks three balances (USD Cash, USD Card, THB Cash),
+currency exchanges, cash and card expenses, analytics and backups. All data stays on your phone in
+IndexedDB. There is no account, no server and nothing is uploaded.
 
-Currently, two official plugins are available:
+## Stack
+React 19 · TypeScript · Vite · Tailwind CSS v4 · Dexie (IndexedDB) · Recharts · vite-plugin-pwa (Workbox)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How the accounting works
+Balances are never stored and edited directly. Each transaction stores its inputs (amount, rate, fee)
+plus its exact impact on each wallet (`usdCashDelta`, `usdCardDelta`, `thbCashDelta`).
+Current balance = starting balance + sum of deltas, calculated in integer cents.
+So editing or deleting an old transaction removes its old impact and applies the new one exactly once.
+Each transaction keeps its own rate, so later rate changes never affect it. A write that would push
+any wallet below zero is rejected inside the same database transaction.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+## Commands
+```bash
+npm install
+npm run dev        # local dev server
+npm test           # financial unit tests (Vitest + fake-indexeddb)
+npm run build      # type-check + production build to dist/
+npm run e2e        # end-to-end browser test of dist/ (Playwright/Chromium)
+npm run icons      # regenerate icons + iOS splash screens
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Deploying (all free)
+- **Netlify Drop:** run `npm run build`, then drag the `dist` folder (or `thailand-wallet-site.zip`) onto https://app.netlify.com/drop
+- **Netlify via Git:** connect the repo. `netlify.toml` is already configured.
+- **GitHub Pages:** push to a GitHub repo, then set Settings → Pages → Source to "GitHub Actions".
+  `.github/workflows/deploy.yml` builds with the right base path.
+- **Cloudflare Pages:** build command `npm run build`, output folder `dist`.
+
+## Updating the app
+Change the code, bump `version` in `package.json`, then rebuild and redeploy. Installed copies detect the
+new version and show an "Update" banner. Updating only replaces app files. The IndexedDB data is never
+touched. If the database schema ever changes, add a new `this.version(n)` block in `src/lib/db.ts`
+(never edit an existing one), so the data is migrated in place.
+
+## Backups
+Settings → Export backup (JSON). Restore with Settings → Import / restore backup, or with
+"Restore from a backup" on the welcome screen. CSV export is available for spreadsheets.

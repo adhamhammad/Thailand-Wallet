@@ -6,3 +6,4 @@ e2e-shots
 .DS_Store
 # never commit personal financial backups
 *backup*.json
+*.zip
